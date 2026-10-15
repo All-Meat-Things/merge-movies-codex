@@ -110,7 +110,16 @@ Create a scene outline before building. Group material into logical scenes:
 - **Architecture:** Start high-level (system diagram), drill into layers, show how components connect.
 - **Setup:** Follow chronological setup order, show terminal commands alongside config files.
 
-**Duration guidelines:** Simple changes: 3-5s. Complex logic: 8-12s. Architecture overviews: 10-15s.
+**Duration guidelines:** Simple changes: 3-5s. Complex logic: 8-12s. Architecture overviews: 10-15s. AI video clips: 4-8s (billed per second).
+
+#### AI Video Budget Check (only if the plan has AI clips)
+
+Marketing/launch/promo movies may want cinematic AI footage (hero shots, openers, b-roll); code walkthroughs and setup guides almost never do. AI video is billed to the user's own provider account, so **never generate a clip whose cost the user hasn't approved**:
+
+1. `list_video_models` — pick models from `configured: true` providers. Cheap drafts: `gemini-omni-flash-1.1` 360p/720p or `wan-3.0` 480p/720p. Best value: `wan-3.0` 1080p. Hero shots: `kling-3.0-pro` / `seedance-2.5`. Animate a still: `minimax-h3`. Use `9:16:*` sizes for portrait movies. Leave `audio` off unless the clip needs its own sound.
+2. `estimate_video_cost({ clips: [{ label: "Scene 1 — opener", provider: "fal", model: "wan-3.0", size: "16:9:1080p", duration: 5 }, …] })` → per-clip `usd` (with the snapped `duration`/`size` that will actually be requested), `totalUsd`, `blockers`. Resolve blockers (missing key → user adds it in Settings → Video Generation) and re-estimate.
+3. Show the user the full scene layout as a table — every scene, its type, and for AI scenes the model · size · length · cost — plus the total (flag `approximate: true`) and a cheaper alternative if one exists.
+4. Stop and ask the user to approve the dollar amount. Only an explicit approval counts; if they change the plan, re-estimate and ask again. Keep each clip's approved `usd` for `maxCostUsd`.
 
 #### Write Narration
 
@@ -161,6 +170,20 @@ create_scene({
 ```
 
 Use a mix of scene types: code views for implementation, terminal views for CLI demos, **React views for most visual/explanatory scenes** (bullet lists, diagrams, overviews). Reserve slide views only for simple title cards and closing slides.
+
+3. Generate approved AI clips. Create each AI scene as an empty video scene (`duration` = clip length, `view: { type: "video", source: "", videoFit: "cover" }`), then:
+
+```
+generate_scene_video({
+  movieId, sceneId,
+  prompt: "Slow dolly-in on a phone showing a minimal launcher UI, cinematic",
+  provider: "fal", model: "wan-3.0", size: "16:9:1080p", duration: 5,
+  maxCostUsd: 1.00   // the approved per-clip estimate
+})
+→ { jobId, status, estimate }
+```
+
+Pass exactly what you estimated; if the cost exceeds `maxCostUsd` the server refuses — re-estimate and re-ask, never raise the cap yourself. Start all clips, then poll `get_scene_video_status({ movieId, sceneId, waitSeconds: 50 })` until `completed` (the clip is now the scene's video) or `failed` (report it; a retry is billed again, so ask first).
 
 ---
 
@@ -301,6 +324,17 @@ All tools are available automatically via the `merge-movies` MCP server. Authent
 | Tool | Input | Description |
 |------|-------|-------------|
 | `create_video_upload` | `{ movieId, filename?, mimeType? }` | Get a presigned URL to upload a video file. Returns `{ presignedUploadUrl, videoSource }` |
+
+### AI Video
+
+| Tool | Input | Description |
+|------|-------|-------------|
+| `list_video_models` | `{ includeRetired? }` | Models with sizes, durations, audio support and USD/second; `configured` = user has a key |
+| `estimate_video_cost` | `{ clips: [{ label?, provider?, model?, size?, duration?, audio?, referenceImageCount? }] }` | Price planned clips — nothing is billed. Returns per-clip `usd`, `totalUsd`, `blockers` |
+| `generate_scene_video` | `{ movieId, sceneId, prompt, maxCostUsd, provider?, model?, size?, duration?, audio?, referenceAssetIds? }` | **Spends money.** Refused if the clip's estimate exceeds `maxCostUsd` |
+| `get_scene_video_status` | `{ movieId, sceneId, waitSeconds? }` | Poll until `completed` (clip saved to the scene) or `failed` |
+| `list_reference_assets` | `{ movieId }` | The movie's cast for consistent AI video |
+| `create_reference_asset` | `{ movieId, name, kind?, description?, generateImage?, imagePrompt? }` | Add a cast member; pass its id as `referenceAssetIds` |
 
 ---
 
