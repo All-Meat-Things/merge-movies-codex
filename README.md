@@ -1,11 +1,11 @@
 # Merge Movies — Codex Skill
 
-Create and update code walkthrough movies using [merge.mov](https://merge.mov).
+Make and edit videos with Codex using [merge.mov](https://merge.mov).
 
 ## Install
 
 ```bash
-$skill-installer install https://github.com/Marked-Gold/merge-movies-codex/tree/main/merge-movies
+$skill-installer install https://github.com/All-Meat-Things/merge-movies-codex/tree/main/merge-movies
 ```
 
 Restart Codex after installation so the new skill is loaded.
@@ -26,23 +26,11 @@ codex mcp add merge-movies -- npx mcp-remote https://merge.mov/api/mcp
 
 ### `merge-movies` — Create & update movies
 
-A single skill with two tools:
+Make a video from a commit range, a branch, a feature, an architecture, or any story you describe, or change one you already have.
 
-**Create Movie** — build new movies from:
-- **Git diffs** — from commit ranges, uncommitted changes, or branch comparisons
-- **Feature walkthroughs** — explain how a feature works by reading source files
-- **Architecture overviews** — explore and explain the system structure
-- **Setup guides** — document how to set up and run the project
-- **Free-form narratives** — tell any story with code, slides, and animations
+## How It Works
 
-**Update Movie** — modify existing movies:
-- Add, edit, reorder, or remove scenes
-- Update narration, code blocks, or view types
-- Change metadata (title, description)
-
-## What It Does
-
-The skill teaches Codex to create and modify code walkthrough videos by calling merge.mov via MCP tools. Movies can include code views with syntax highlighting, slide views for title cards, terminal demos, and custom React animations.
+Codex writes scenes as code, looks at real rendered frames, fixes what is wrong, and renders the MP4. The skill is thin: current guidance comes from the server (`get_guide`), so it improves without reinstalling.
 
 View your movies at [merge.mov](https://merge.mov).
 
